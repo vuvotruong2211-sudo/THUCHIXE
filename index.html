@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Tuấn Tú Limousine - Sổ chuyến</title>
+<style>
+  :root{
+    --green-dark:#2d5016; --green:#4a7c2f; --green-light:#e8f0e0;
+    --gold:#e0b93d; --gold-dark:#c99a1e; --ink:#1f2a17; --muted:#6b7566;
+    --line:#dfe6d8; --card:#ffffff; --danger:#b03a2e; --thu:#2e7d32; --chi:#b03a2e;
+    --draft:#c99a1e; --done:#2e7d32;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--green-light);color:var(--ink);}
+  .header{background:linear-gradient(160deg,#3a6b1f,#1e3d10);color:#fff;text-align:center;padding:26px 20px 20px;}
+  .logo{width:64px;height:64px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;border:3px solid var(--gold);font-weight:800;color:var(--green-dark);font-size:11px;}
+  .header h1{margin:0;font-size:19px;}
+  .header p{margin:4px 0 0;font-size:12.5px;opacity:.85;}
+
+  .wrap{padding:14px;max-width:520px;margin:0 auto;}
+
+  .filterbar{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.04);margin-bottom:12px;}
+  .filterbar .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+  .filterbar select,.filterbar input{width:100%;padding:10px;border:1.5px solid var(--line);border-radius:9px;font-size:13.5px;background:#fafcf8;}
+  .filterbar .actions{display:flex;gap:8px;}
+  .filterbar .actions button{flex:1;padding:10px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--muted);}
+  .filterbar .actions button.primary{background:var(--green);color:#fff;border-color:var(--green);}
+
+  .fab{
+    position:fixed;right:20px;bottom:22px;width:58px;height:58px;border-radius:50%;
+    background:linear-gradient(160deg,#ecc85a,var(--gold-dark));color:#3a2c05;font-size:28px;font-weight:800;
+    border:none;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:40;
+  }
+
+  .list{display:flex;flex-direction:column;gap:10px;padding-bottom:80px;}
+  .card{background:#fff;border-radius:12px;padding:13px 15px;box-shadow:0 1px 6px rgba(0,0,0,.05);cursor:pointer;}
+  .card-top{display:flex;justify-content:space-between;align-items:center;}
+  .card-date{font-weight:700;font-size:14.5px;}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;}
+  .badge.Nháp{background:var(--draft);}
+  .badge.Hoàn.tất, .badge[data-s="Hoàn tất"]{background:var(--done);}
+  .card-mid{font-size:13px;color:var(--muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;}
+  .card-mid b{color:var(--ink);}
+  .empty{text-align:center;color:var(--muted);font-size:13.5px;padding:50px 20px;}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:100;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff;width:100%;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 18px 26px;}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .modal-head h2{font-size:16.5px;margin:0;color:var(--green-dark);}
+  .modal-close{background:none;border:none;font-size:22px;color:var(--muted);}
+
+  .section-title{font-size:12.5px;font-weight:700;text-transform:uppercase;color:var(--green-dark);margin:16px 0 8px;padding-bottom:5px;border-bottom:2px solid var(--green-light);}
+  .section-title.thu{color:var(--thu);border-bottom-color:#daf0db;}
+  .section-title.chi{color:var(--chi);border-bottom-color:#f6dcd8;}
+  label{display:block;font-size:12.5px;font-weight:600;margin:10px 0 5px;}
+  .req{color:var(--danger);}
+  input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:14.5px;background:#fafcf8;color:var(--ink);font-family:inherit;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);background:#fff;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+
+  .driver-box{background:var(--green-light);border:1px solid #cfe0c2;border-radius:9px;padding:10px 12px;margin-top:8px;font-size:13px;}
+  .driver-box.empty{color:var(--muted);text-align:center;}
+  .driver-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;}
+  .driver-grid span{color:var(--muted);} .driver-grid b{font-weight:600;}
+
+  .ca-row{display:grid;grid-template-columns:1fr 90px 32px;gap:7px;align-items:center;margin-bottom:7px;}
+  .ca-remove{width:32px;height:32px;border-radius:8px;border:1.5px solid #f0c9c2;background:#fdf1ef;color:var(--danger);font-size:17px;}
+  .add-btn{width:100%;padding:10px;border-radius:9px;border:1.5px dashed var(--green);background:#fff;color:var(--green-dark);font-weight:600;font-size:13.5px;}
+
+  .summary{margin-top:16px;border-radius:12px;background:linear-gradient(160deg,#f6faf1,#eef4e6);border:1px solid #dbe8cc;padding:12px 14px;}
+  .summary-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:var(--muted);}
+  .summary-row b{color:var(--ink);}
+  .summary-row.total{border-top:1.5px dashed #c9d9b8;margin-top:5px;padding-top:9px;}
+  .summary-row.total b{color:var(--green-dark);font-size:15px;}
+  .summary-row.negative b{color:var(--danger);}
+
+  .btnbar{display:flex;gap:10px;margin-top:18px;}
+  .btnbar button{flex:1;padding:14px;border:none;border-radius:11px;font-weight:800;font-size:14px;}
+  .btn-draft{background:#fff;border:1.5px solid var(--gold-dark) !important;color:var(--gold-dark);}
+  .btn-done{background:linear-gradient(160deg,#ecc85a,var(--gold-dark));color:#3a2c05;}
+  button:disabled{opacity:.55;}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--green-dark);color:#fff;padding:12px 20px;border-radius:10px;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .25s;max-width:88%;text-align:center;z-index:200;}
+  .toast.show{opacity:1;} .toast.err{background:var(--danger);}
+  .hint{font-size:11px;color:var(--muted);margin-top:4px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">TT</div>
+  <h1>TUẤN TÚ LIMOUSINE</h1>
+  <p>Sổ chuyến — HCM–Quảng Ngãi / HCM–Đà Lạt</p>
+  <button id="btnOpenAttach" style="margin-top:10px;padding:8px 16px;border-radius:20px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;font-size:12.5px;font-weight:600;">
+    📷 Đính ảnh sổ cái vào chuyến
+  </button>
+</div>
+
+<div class="wrap">
+  <div class="filterbar">
+    <div class="row2">
+      <div><input type="date" id="filTu"></div>
+      <div><input type="date" id="filDen"></div>
+    </div>
+    <div class="row2">
+      <select id="filBienso"><option value="">Tất cả biển số</option></select>
+      <select id="filTrangthai">
+        <option value="">Tất cả trạng thái</option>
+        <option value="Nháp">Nháp</option>
+        <option value="Hoàn tất">Hoàn tất</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button id="btnClear">Xoá lọc</button>
+      <button class="primary" id="btnSearch">Tra cứu</button>
+    </div>
+  </div>
+
+  <div class="list" id="list">
+    <div class="empty">Đang tải danh sách chuyến...</div>
+  </div>
+</div>
+
+<button class="fab" id="fabAdd">+</button>
+
+<!-- MODAL A: Nhập nhanh lúc xuất bến -->
+<!-- MODAL C: Tìm chuyến + đính ảnh sổ cái sau (dùng trên điện thoại) -->
+<div class="overlay" id="overlayC">
+  <div class="modal">
+    <div class="modal-head"><h2>Đính ảnh sổ cái</h2><button class="modal-close" data-close="C">×</button></div>
+    <div class="hint">Chỉ tìm được chuyến ĐÃ tạo trước đó (qua nút "+" hoặc kế toán nhập). Chụp ảnh ở đây không đổi số liệu Thu/Chi.</div>
+
+    <label>Mã chuyến <span class="hint" style="display:inline">(nếu biết, tìm nhanh nhất)</span></label>
+    <input type="text" id="c_machuyen" placeholder="VD: CH-260823-0753">
+    <div class="row2" style="margin-top:8px;">
+      <div><label>Ngày</label><input type="date" id="c_ngay"></div>
+      <div><label>Biển số (tuỳ chọn)</label><input type="text" id="c_bienso" placeholder="VD: 51C-057.53"></div>
+    </div>
+    <button type="button" class="add-btn" id="c_search" style="margin-top:10px;">Tìm chuyến</button>
+
+    <div id="c_list" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayA">
+  <div class="modal">
+    <div class="modal-head"><h2>Ghi nhanh lúc xuất bến</h2><button class="modal-close" data-close="A">×</button></div>
+    <div class="hint">A nhập nhanh khi xe chạy, kế toán sẽ hoàn tất phần Thu/Chi sau.</div>
+
+    <label>Ngày chạy <span class="req">*</span></label>
+    <input type="date" id="a_ngay">
+
+    <label>Biển số xe <span class="req">*</span></label>
+    <select id="a_bienso"><option value="">-- Chọn biển số --</option></select>
+    <div id="a_driverBox" class="driver-box empty">Chọn biển số để hiện tài xế phụ trách</div>
+
+    <div class="row2">
+      <div><label>Tuyến <span class="req">*</span></label>
+        <select id="a_tuyen"><option value="">-- Chọn --</option><option>HCM - Quảng Ngãi</option><option>HCM - Đà Lạt</option></select>
+      </div>
+      <div><label>Loại xe</label>
+        <select id="a_loaixe"><option value="">-- Chọn --</option><option>Xe khách</option><option>Xe tải</option></select>
+      </div>
+    </div>
+    <div class="row2">
+      <div><label>Xuất bến tại</label><input type="text" id="a_xuatben" placeholder="VD: Củ Chi"></div>
+      <div><label>Giờ xuất bến</label><input type="time" id="a_gioxuat"></div>
+    </div>
+    <label>Tạm ứng (ứng ra)</label>
+    <input type="number" inputmode="numeric" id="a_tamung" placeholder="0">
+
+    <div class="btnbar">
+      <button class="btn-done" id="a_submit" style="flex:1;">LƯU NHÁP</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL B: Kế toán hoàn tất -->
+<div class="overlay" id="overlayB">
+  <div class="modal">
+    <div class="modal-head"><h2 id="b_title">Hoàn tất chuyến</h2><button class="modal-close" data-close="B">×</button></div>
+    <div class="hint" id="b_machuyenHint"></div>
+
+    <div class="section-title">Thông tin chuyến</div>
+    <div class="row2">
+      <div><label>Ngày chạy</label><input type="date" id="b_ngay"></div>
+      <div><label>Biển số xe</label>
+        <select id="b_bienso"><option value="">-- Chọn --</option></select>
+      </div>
+    </div>
+    <div id="b_driverBox" class="driver-box empty">—</div>
+    <div class="row2">
+      <div><label>Tuyến</label><select id="b_tuyen"><option value="">-- Chọn --</option><option>HCM - Quảng Ngãi</option><option>HCM - Đà Lạt</option></select></div>
+      <div><label>Loại xe</label><select id="b_loaixe"><option value="">-- Chọn --</option><option>Xe khách</option><option>Xe tải</option></select></div>
+    </div>
+    <div class="row2">
+      <div><label>Xuất bến tại</label><input type="text" id="b_xuatben"></div>
+      <div><label>Giờ xuất bến</label><input type="time" id="b_gioxuat"></div>
+    </div>
+
+    <div class="section-title thu">Khoản thu</div>
+    <div class="row2">
+      <div><label>Tạm ứng</label><input type="number" id="b_tamung" placeholder="0"></div>
+      <div><label>Doanh thu vé</label><input type="number" id="b_ve" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div><label>Cước hàng đường</label><input type="number" id="b_hang" placeholder="0"></div>
+      <div><label>Thu hộ</label><input type="number" id="b_thuho" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div><label>Thu dọc đường/trạm</label><input type="number" id="b_docduong" placeholder="0"></div>
+      <div><label>Thu phụ khác</label><input type="number" id="b_phukhac" placeholder="0"></div>
+    </div>
+    <label>Thu khác</label><input type="number" id="b_khac" placeholder="0">
+
+    <div class="section-title chi">Khoản chi</div>
+    <div class="hint">Dầu &amp; Cầu đường/VETC nếu đã đối soát tự động thì để trống ở đây (hệ thống sheet sẽ tự cộng).</div>
+    <div class="row2">
+      <div><label>Dầu (nếu chưa đối soát tự động)</label><input type="number" id="b_dau" placeholder="0"></div>
+      <div><label>Ăn nhân viên</label><input type="number" id="b_annv" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div><label>Ăn khách</label><input type="number" id="b_ankhach" placeholder="0"></div>
+      <div><label>Cầu đường (nếu chưa đối soát)</label><input type="number" id="b_cauduong" placeholder="0"></div>
+    </div>
+
+    <label>Công an <span class="hint" style="display:inline">— theo từng trạm</span></label>
+    <div id="b_caList"></div>
+    <button type="button" class="add-btn" id="b_addCa">+ Thêm trạm công an</button>
+
+    <div class="row2" style="margin-top:10px;">
+      <div><label>Bến bãi/Ra cổng/Cân xe</label><input type="number" id="b_benbai" placeholder="0"></div>
+      <div><label>Rửa xe</label><input type="number" id="b_ruaxe" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div><label>Sửa chữa</label><input type="number" id="b_suachua" placeholder="0"></div>
+      <div><label>Card</label><input type="number" id="b_card" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div><label>Lệnh</label><input type="number" id="b_lenh" placeholder="0"></div>
+      <div><label>Lương NV</label><input type="number" id="b_luong" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div><label>Hoa hồng</label><input type="number" id="b_hoahong" placeholder="0"></div>
+      <div><label>Chi khác</label><input type="number" id="b_khacchi" placeholder="0"></div>
+    </div>
+    <label>Ghi chú</label><textarea id="b_ghichu" rows="2"></textarea>
+
+    <label>Ảnh sổ cái <span class="hint" style="display:inline">— chụp trang sổ giấy để lưu Drive, trích lục sau này</span></label>
+    <button type="button" class="add-btn" id="b_photoBtn">📷 Chụp / chọn ảnh sổ cái</button>
+    <input type="file" id="b_photoInput" accept="image/*" capture="environment" style="display:none;">
+    <canvas id="b_canvas" style="display:none;"></canvas>
+    <img id="b_anhPreview" style="display:none;width:100%;border-radius:10px;margin-top:8px;border:1.5px solid var(--line);">
+    <div class="hint" id="b_anhStatus"></div>
+
+    <div class="summary">
+      <div class="summary-row total"><span>Tổng thu</span><b id="b_s_tongthu">0</b></div>
+      <div class="summary-row total"><span>Tổng chi (chưa gồm phần đối soát tự động)</span><b id="b_s_tongchi">0</b></div>
+      <div class="summary-row" id="b_s_songurow"><span>Số dư tạm ứng</span><b id="b_s_songu">0</b></div>
+      <div class="summary-row"><span>Lợi nhuận (ước tính)</span><b id="b_s_loinhuan">0</b></div>
+    </div>
+
+    <div class="btnbar">
+      <button class="btn-draft" id="b_saveDraft">LƯU NHÁP</button>
+      <button class="btn-done" id="b_saveDone">HOÀN TẤT</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ CẤU HÌNH ============ */
+const CONFIG = {
+  SCRIPT_URL: "" // dán URL Web App (apps-script-v2.gs) sau khi deploy
+};
+
+const VEHICLES_FALLBACK = [
+  { bienso:"51C-057.53" }, { bienso:"51B-039.47" },
+]; // chỉ dùng để đổ vào <select> khi chưa có SCRIPT_URL - danh sách biển số thật lấy từ sheet lịch trình
+const CONG_AN_GOI_Y = ["Tuy Hoà","Sông Cầu","Km10","Trạm Quảng Ngãi","Trạm Bảo Lộc","Trạm Di Linh","Trạm Đức Trọng"];
+
+function money(n){ return (Math.round(n)||0).toLocaleString("vi-VN"); }
+function showToast(msg, isErr){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast show" + (isErr?" err":"");
+  setTimeout(()=>t.classList.remove("show"), 3000);
+}
+
+// ---------- Điền select biển số dùng chung (danh sách gợi ý ban đầu, có thể nhập tay biển số khác) ----------
+function fillBiensoSelect(sel){
+  VEHICLES_FALLBACK.forEach(v=>{ const o=document.createElement("option"); o.value=v.bienso; o.textContent=v.bienso; sel.appendChild(o); });
+}
+fillBiensoSelect(document.getElementById("a_bienso"));
+fillBiensoSelect(document.getElementById("b_bienso"));
+fillBiensoSelect(document.getElementById("filBienso"));
+
+// ---------- Tra cứu tài xế/phụ xe/giờ từ sheet lịch trình (XE KHÁCH/XE TẢI) theo Biển số + Ngày ----------
+// prefix: "a_" hoặc "b_" ; boxId: id của khối hiển thị driver-box
+async function lookupLichTrinh(prefix, boxId){
+  const ngay = document.getElementById(prefix+"ngay").value;
+  const bienso = document.getElementById(prefix+"bienso").value;
+  const box = document.getElementById(boxId);
+  if(!ngay || !bienso){ box.className="driver-box empty"; box.innerHTML="Chọn Ngày + Biển số để tự tra tài xế"; return; }
+  if(!CONFIG.SCRIPT_URL){ box.className="driver-box empty"; box.innerHTML="Chưa gắn Google Sheet - nhập tài xế/giờ tay bên dưới nếu cần"; return; }
+  box.className="driver-box empty"; box.innerHTML="Đang tra lịch trình...";
+  try{
+    const url = CONFIG.SCRIPT_URL + "?action=lich&bienso=" + encodeURIComponent(bienso) + "&ngay=" + encodeURIComponent(ngay);
+    const res = await fetch(url);
+    const data = await res.json();
+    const items = data.items || [];
+    if(items.length === 0){
+      box.className="driver-box empty";
+      box.innerHTML="Không tìm thấy lịch cho biển số + ngày này trong sheet lịch trình - a tự nhập tài xế/giờ bên dưới.";
+      return;
+    }
+    if(items.length === 1){
+      applyLichTrinh(prefix, boxId, items[0]);
+      return;
+    }
+    // nhiều chuyến cùng biển số trong ngày -> cho chọn đúng giờ
+    box.className = "driver-box";
+    box.innerHTML = `<div style="margin-bottom:6px;color:var(--muted);">Xe này chạy ${items.length} chuyến ngày ${ngay} - chọn đúng chuyến:</div>` +
+      items.map((it,i)=>`<button type="button" class="lich-pick" data-i="${i}" style="display:block;width:100%;text-align:left;padding:9px 10px;margin-bottom:6px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-size:13px;">
+        <b>${it.gio||"?"}</b> — ${it.tuyen||""}</button>`).join("");
+    box.querySelectorAll(".lich-pick").forEach(btn=>{
+      btn.addEventListener("click", ()=> applyLichTrinh(prefix, boxId, items[+btn.dataset.i]));
+    });
+  }catch(err){
+    box.className="driver-box empty";
+    box.innerHTML="Không tra được lịch trình (kiểm tra SCRIPT_URL/tên tab sheet) - a tự nhập tay.";
+  }
+}
+
+function applyLichTrinh(prefix, boxId, it){
+  const box = document.getElementById(boxId);
+  document.getElementById(prefix+"gioxuat").value = it.gio || "";
+  if(it.tuyen) document.getElementById(prefix+"tuyen").value = it.tuyen;
+  if(it.nhomxe) document.getElementById(prefix+"loaixe").value = it.nhomxe;
+  const rows = [["Tài xế 1",it.tx1],["Tài xế 2",it.tx2],["Tài xế 3",it.tx3],
+                ["Phụ xe 1",it.px1],["Phụ xe 2",it.px2],["Phụ xe 3",it.px3]].filter(r=>r[1]);
+  box.className = "driver-box";
+  box.innerHTML = `<div class="driver-grid">` + rows.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join("") + `</div>` +
+    `<div class="hint" style="margin-top:6px;">Giờ ${it.gio||""} · ${it.tuyen||""} - lấy từ sheet "${it.sheet}"</div>`;
+  box.dataset.laixe = rows.map(r=>r[1]).join(", ");
+}
+
+function laixeCuaBox(boxId){
+  return document.getElementById(boxId).dataset.laixe || "";
+}
+
+document.getElementById("a_ngay").addEventListener("change", ()=>lookupLichTrinh("a_","a_driverBox"));
+document.getElementById("a_bienso").addEventListener("change", ()=>lookupLichTrinh("a_","a_driverBox"));
+document.getElementById("b_ngay").addEventListener("change", ()=>lookupLichTrinh("b_","b_driverBox"));
+document.getElementById("b_bienso").addEventListener("change", ()=>lookupLichTrinh("b_","b_driverBox"));
+
+// ---------- Danh sách công an dùng chung cho modal B ----------
+let caRows = [];
+function renderCaRows(){
+  const wrap = document.getElementById("b_caList");
+  wrap.innerHTML = "";
+  caRows.forEach((row,i)=>{
+    const div = document.createElement("div"); div.className="ca-row";
+    div.innerHTML = `<input list="caSuggest" placeholder="Trạm/địa danh" value="${row.tram}" data-idx="${i}" data-field="tram">
+      <input type="number" placeholder="Số tiền" value="${row.tien||""}" data-idx="${i}" data-field="tien">
+      <button type="button" class="ca-remove" data-idx="${i}">×</button>`;
+    wrap.appendChild(div);
+  });
+  if(!document.getElementById("caSuggest")){
+    const dl=document.createElement("datalist"); dl.id="caSuggest";
+    dl.innerHTML = CONG_AN_GOI_Y.map(t=>`<option value="${t}">`).join(""); document.body.appendChild(dl);
+  }
+  wrap.querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{
+    const i=+inp.dataset.idx, f=inp.dataset.field;
+    caRows[i][f] = f==="tien" ? (parseFloat(inp.value)||0) : inp.value;
+    updateSummaryB();
+  }));
+  wrap.querySelectorAll(".ca-remove").forEach(btn=>btn.addEventListener("click",()=>{
+    caRows.splice(+btn.dataset.idx,1); renderCaRows(); updateSummaryB();
+  }));
+}
+document.getElementById("b_addCa").addEventListener("click",()=>{ caRows.push({tram:"",tien:0}); renderCaRows(); });
+
+function val(id){ return parseFloat(document.getElementById(id).value) || 0; }
+
+function updateSummaryB(){
+  const thu = val("b_tamung")+val("b_ve")+val("b_hang")+val("b_thuho")+val("b_docduong")+val("b_phukhac")+val("b_khac");
+  const congan = caRows.reduce((s,r)=>s+(r.tien||0),0);
+  const chi = val("b_dau")+val("b_annv")+val("b_ankhach")+val("b_cauduong")+congan+val("b_benbai")+val("b_ruaxe")+
+              val("b_suachua")+val("b_card")+val("b_lenh")+val("b_luong")+val("b_hoahong")+val("b_khacchi");
+  const songu = thu - chi;
+  const dtthuc = val("b_ve")+val("b_hang")+val("b_docduong")+val("b_phukhac")+val("b_khac");
+  const ln = dtthuc - chi;
+  document.getElementById("b_s_tongthu").textContent = money(thu)+" đ";
+  document.getElementById("b_s_tongchi").textContent = money(chi)+" đ";
+  document.getElementById("b_s_songu").textContent = money(songu)+" đ";
+  document.getElementById("b_s_loinhuan").textContent = money(ln)+" đ";
+}
+document.querySelectorAll('#overlayB input[type=number]').forEach(inp=>inp.addEventListener("input",updateSummaryB));
+
+// ---------- Mở / đóng modal ----------
+function openModal(id){ document.getElementById("overlay"+id).classList.add("show"); }
+function closeModal(id){ document.getElementById("overlay"+id).classList.remove("show"); }
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeModal(b.dataset.close)));
+
+document.getElementById("fabAdd").addEventListener("click",()=>{
+  ["a_ngay","a_bienso","a_tuyen","a_loaixe","a_xuatben","a_gioxuat","a_tamung"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("a_driverBox").className="driver-box empty";
+  document.getElementById("a_driverBox").innerHTML="Chọn biển số để hiện tài xế phụ trách";
+  openModal("A");
+});
+
+// ---------- Gửi Modal A (nháp) ----------
+document.getElementById("a_submit").addEventListener("click", async ()=>{
+  const ngay = document.getElementById("a_ngay").value;
+  const bienso = document.getElementById("a_bienso").value;
+  const tuyen = document.getElementById("a_tuyen").value;
+  if(!ngay || !bienso || !tuyen){ showToast("Nhập đủ Ngày, Biển số, Tuyến",true); return; }
+  const payload = {
+    ngay, bienso, tuyen,
+    loaixe: document.getElementById("a_loaixe").value,
+    xuatben: document.getElementById("a_xuatben").value,
+    gioxuat: document.getElementById("a_gioxuat").value,
+    laixe: laixeCuaBox("a_driverBox"),
+    thu: { tamung: val("a_tamung") },
+    trangthai: "Nháp",
+  };
+  await sendData(payload);
+  closeModal("A");
+  loadList();
+});
+
+// ---------- Mở Modal B (từ danh sách, hoặc rỗng) ----------
+async function openModalB(item){
+  caRows = [];
+  renderCaRows();
+  updateSummaryB();
+  b_anhDataUrl = null;
+  document.getElementById("b_anhPreview").style.display = "none";
+  document.getElementById("b_photoInput").value = "";
+  if(item && item.machuyen){
+    document.getElementById("b_title").textContent = "Hoàn tất chuyến";
+    document.getElementById("b_machuyenHint").textContent = "Mã chuyến: " + item.machuyen;
+    // gọi GET lấy đầy đủ dữ liệu chuyến này
+    try{
+      const url = CONFIG.SCRIPT_URL + "?machuyen=" + encodeURIComponent(item.machuyen);
+      const res = await fetch(url);
+      const data = await res.json();
+      const rec = (data.items && data.items[0]) || {};
+      document.getElementById("b_ngay").value = item.ngay || "";
+      document.getElementById("b_bienso").value = rec["Biển số xe"] || item.bienso || "";
+      document.getElementById("b_bienso").dispatchEvent(new Event("change"));
+      document.getElementById("b_tuyen").value = rec["Tuyến"] || item.tuyen || "";
+      document.getElementById("b_loaixe").value = rec["Loại xe"] || item.loaixe || "";
+      document.getElementById("b_xuatben").value = rec["Xuất bến tại"] || "";
+      document.getElementById("b_gioxuat").value = rec["Giờ xuất bến"] || item.gioxuat || "";
+      document.getElementById("b_tamung").value = rec["Tạm ứng"] || 0;
+      document.getElementById("b_ve").value = rec["Doanh thu vé"] || 0;
+      document.getElementById("b_hang").value = rec["Cước hàng đường"] || 0;
+      document.getElementById("b_thuho").value = rec["Thu hộ"] || 0;
+      document.getElementById("b_docduong").value = rec["Thu dọc đường / trạm"] || 0;
+      document.getElementById("b_phukhac").value = rec["Thu phụ khác"] || 0;
+      document.getElementById("b_khac").value = rec["Thu khác"] || 0;
+      document.getElementById("b_dau").value = rec["Dầu"] || "";
+      document.getElementById("b_annv").value = rec["Ăn nhân viên"] || 0;
+      document.getElementById("b_ankhach").value = rec["Ăn khách"] || 0;
+      document.getElementById("b_cauduong").value = rec["Cầu đường"] || "";
+      document.getElementById("b_benbai").value = rec["Bến bãi / Ra cổng / Cân xe"] || 0;
+      document.getElementById("b_ruaxe").value = rec["Rửa xe"] || 0;
+      document.getElementById("b_suachua").value = rec["Sửa chữa"] || 0;
+      document.getElementById("b_card").value = rec["Card"] || 0;
+      document.getElementById("b_lenh").value = rec["Lệnh"] || 0;
+      document.getElementById("b_luong").value = rec["Lương NV"] || 0;
+      document.getElementById("b_hoahong").value = rec["Hoa hồng"] || 0;
+      document.getElementById("b_khacchi").value = rec["Chi khác"] || 0;
+      document.getElementById("b_ghichu").value = rec["Ghi chú"] || "";
+      if(rec["Link ảnh sổ cái"]){
+        document.getElementById("b_anhStatus").innerHTML = `Đã có ảnh: <a href="${rec['Link ảnh sổ cái']}" target="_blank">xem trên Drive</a> (chụp ảnh mới sẽ thay thế)`;
+      } else {
+        document.getElementById("b_anhStatus").textContent = "";
+      }
+      updateSummaryB();
+    }catch(err){ showToast("Không tải được chi tiết chuyến (kiểm tra SCRIPT_URL)", true); }
+    openModalB_current = item.machuyen;
+  } else {
+    document.getElementById("b_title").textContent = "Chuyến mới (kế toán nhập)";
+    document.getElementById("b_machuyenHint").textContent = "";
+    document.getElementById("b_anhStatus").textContent = "";
+    ["b_ngay","b_bienso","b_tuyen","b_loaixe","b_xuatben","b_gioxuat"].forEach(id=>document.getElementById(id).value="");
+    document.querySelectorAll('#overlayB input[type=number]').forEach(i=>i.value="");
+    document.getElementById("b_ghichu").value="";
+    openModalB_current = null;
+  }
+  openModal("B");
+}
+let openModalB_current = null;
+let b_anhDataUrl = null;
+
+// ---------- Chụp ảnh sổ cái: nén bằng canvas trước khi gửi, tránh ảnh gốc quá nặng ----------
+function resizeImageToDataUrl(file, maxDim, quality){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        if(w > h){ if(w > maxDim){ h = Math.round(h*maxDim/w); w = maxDim; } }
+        else { if(h > maxDim){ w = Math.round(w*maxDim/h); h = maxDim; } }
+        const canvas = document.createElement("canvas"); // tạo mới mỗi lần, dùng chung được cho mọi modal
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById("b_photoBtn").addEventListener("click", ()=>document.getElementById("b_photoInput").click());
+document.getElementById("b_photoInput").addEventListener("change", async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  document.getElementById("b_anhStatus").textContent = "Đang nén ảnh...";
+  try{
+    const dataUrl = await resizeImageToDataUrl(file, 1280, 0.7);
+    b_anhDataUrl = dataUrl;
+    const preview = document.getElementById("b_anhPreview");
+    preview.src = dataUrl; preview.style.display = "block";
+    const kb = Math.round(dataUrl.length * 0.75 / 1024);
+    document.getElementById("b_anhStatus").textContent = `Ảnh đã nén (~${kb}KB) - sẽ lưu vào Google Drive khi bấm Lưu.`;
+  }catch(err){
+    document.getElementById("b_anhStatus").textContent = "Không đọc được ảnh, thử lại.";
+  }
+});
+
+function collectPayloadB(trangthai){
+  return {
+    machuyen: openModalB_current || undefined,
+    ngay: document.getElementById("b_ngay").value,
+    bienso: document.getElementById("b_bienso").value,
+    tuyen: document.getElementById("b_tuyen").value,
+    loaixe: document.getElementById("b_loaixe").value,
+    xuatben: document.getElementById("b_xuatben").value,
+    gioxuat: document.getElementById("b_gioxuat").value,
+    laixe: laixeCuaBox("b_driverBox"),
+    thu: { tamung: val("b_tamung"), ve: val("b_ve"), hang: val("b_hang"), thuho: val("b_thuho"),
+           docduong: val("b_docduong"), phukhac: val("b_phukhac"), khac: val("b_khac") },
+    chi: { dau: val("b_dau"), annv: val("b_annv"), ankhach: val("b_ankhach"), cauduong: val("b_cauduong"),
+           benbai: val("b_benbai"), ruaxe: val("b_ruaxe"), suachua: val("b_suachua"), card: val("b_card"),
+           lenh: val("b_lenh"), luong: val("b_luong"), hoahong: val("b_hoahong"), khac: val("b_khacchi") },
+    congan: caRows.filter(r=>r.tram||r.tien),
+    ghichu: document.getElementById("b_ghichu").value,
+    trangthai,
+    anh: b_anhDataUrl || undefined,
+  };
+}
+
+document.getElementById("b_saveDraft").addEventListener("click", async ()=>{
+  const p = collectPayloadB("Nháp");
+  if(!p.ngay || !p.bienso){ showToast("Nhập đủ Ngày, Biển số",true); return; }
+  await sendData(p); closeModal("B"); loadList();
+});
+document.getElementById("b_saveDone").addEventListener("click", async ()=>{
+  const p = collectPayloadB("Hoàn tất");
+  if(!p.ngay || !p.bienso || !p.tuyen){ showToast("Nhập đủ Ngày, Biển số, Tuyến",true); return; }
+  await sendData(p); closeModal("B"); loadList();
+});
+
+async function sendData(payload){
+  try{
+    if(CONFIG.SCRIPT_URL){
+      await fetch(CONFIG.SCRIPT_URL, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"}, body: JSON.stringify(payload) });
+      showToast("Đã lưu về Google Sheet");
+    } else if(window.storage){
+      await window.storage.set("chuyen:"+Date.now(), JSON.stringify(payload), false);
+      showToast("Chưa gắn Google Sheet - đã lưu tạm để test giao diện");
+    }
+  }catch(err){ showToast("Gửi lỗi: "+err.message, true); }
+}
+
+// ---------- Danh sách + tra cứu ----------
+async function loadList(){
+  const listEl = document.getElementById("list");
+  if(!CONFIG.SCRIPT_URL){
+    listEl.innerHTML = `<div class="empty">Chưa gắn Google Sheet (SCRIPT_URL trống) — nối xong sẽ hiện danh sách chuyến thật ở đây.</div>`;
+    return;
+  }
+  listEl.innerHTML = `<div class="empty">Đang tải...</div>`;
+  const p = new URLSearchParams();
+  const tu = document.getElementById("filTu").value; if(tu) p.set("tu",tu);
+  const den = document.getElementById("filDen").value; if(den) p.set("den",den);
+  const bienso = document.getElementById("filBienso").value; if(bienso) p.set("bienso",bienso);
+  const tt = document.getElementById("filTrangthai").value; if(tt) p.set("trangthai",tt);
+  try{
+    const res = await fetch(CONFIG.SCRIPT_URL + "?" + p.toString());
+    const data = await res.json();
+    const items = data.items || [];
+    if(items.length===0){ listEl.innerHTML = `<div class="empty">Không có chuyến nào khớp bộ lọc.</div>`; return; }
+    listEl.innerHTML = items.map(it => `
+      <div class="card" data-machuyen="${it.machuyen}">
+        <div class="card-top">
+          <span class="card-date">${it.ngay || ""}</span>
+          <span class="badge" data-s="${it.trangthai}">${it.trangthai}</span>
+        </div>
+        <div class="card-mid">
+          <span><b>${it.bienso||""}</b></span>
+          <span>${it.tuyen||""}</span>
+          <span>${it.gioxuat||""}</span>
+        </div>
+      </div>`).join("");
+    listEl.querySelectorAll(".card").forEach(c=>{
+      c.addEventListener("click", ()=>{
+        const it = items.find(x=>x.machuyen===c.dataset.machuyen);
+        openModalB(it);
+      });
+    });
+  }catch(err){
+    listEl.innerHTML = `<div class="empty">Không tải được danh sách. Kiểm tra lại SCRIPT_URL / kết nối mạng.</div>`;
+  }
+}
+
+document.getElementById("btnSearch").addEventListener("click", loadList);
+document.getElementById("btnClear").addEventListener("click", ()=>{
+  document.getElementById("filTu").value=""; document.getElementById("filDen").value="";
+  document.getElementById("filBienso").value=""; document.getElementById("filTrangthai").value="";
+  loadList();
+});
+
+// ---------- Modal C: tìm chuyến + đính ảnh sổ cái ----------
+document.getElementById("btnOpenAttach").addEventListener("click", ()=>{
+  document.getElementById("c_machuyen").value = "";
+  document.getElementById("c_ngay").value = "";
+  document.getElementById("c_bienso").value = "";
+  document.getElementById("c_list").innerHTML = "";
+  openModal("C");
+});
+
+document.getElementById("c_search").addEventListener("click", async ()=>{
+  const listEl = document.getElementById("c_list");
+  if(!CONFIG.SCRIPT_URL){ listEl.innerHTML = `<div class="empty">Chưa gắn SCRIPT_URL.</div>`; return; }
+  const machuyen = document.getElementById("c_machuyen").value.trim();
+  const ngay = document.getElementById("c_ngay").value;
+  const bienso = document.getElementById("c_bienso").value.trim();
+  if(!machuyen && !ngay){ showToast("Nhập Mã chuyến hoặc Ngày để tìm", true); return; }
+  listEl.innerHTML = `<div class="empty">Đang tìm...</div>`;
+  try{
+    const p = new URLSearchParams();
+    if(machuyen) p.set("machuyen", machuyen);
+    else { p.set("tu", ngay); p.set("den", ngay); if(bienso) p.set("bienso", bienso); }
+    const res = await fetch(CONFIG.SCRIPT_URL + "?" + p.toString());
+    const data = await res.json();
+    let items = data.items || [];
+    if(machuyen) items = items.map(o=>({
+      machuyen: o["Mã chuyến"], ngay: o["Ngày chạy"], bienso: o["Biển số xe"],
+      tuyen: o["Tuyến"], trangthai: o["Trạng thái"]||"Nháp", gioxuat: o["Giờ xuất bến"],
+      anh: o["Link ảnh sổ cái"] || "",
+    }));
+    if(items.length === 0){ listEl.innerHTML = `<div class="empty">Không tìm thấy chuyến nào.</div>`; return; }
+    listEl.innerHTML = items.map((it,i) => `
+      <div class="card" data-i="${i}">
+        <div class="card-top">
+          <span class="card-date">${it.ngay||""}</span>
+          <span class="badge" data-s="${it.trangthai}">${it.trangthai}</span>
+        </div>
+        <div class="card-mid"><b>${it.bienso||""}</b> · ${it.tuyen||""} · ${it.gioxuat||""}</div>
+        ${it.anh ? `<div class="hint">Đã có ảnh: <a href="${it.anh}" target="_blank">xem trên Drive</a></div>` : ""}
+        <button type="button" class="add-btn" data-i="${i}" style="margin-top:8px;">📷 Chụp / chọn ảnh cho chuyến này</button>
+        <input type="file" accept="image/*" capture="environment" style="display:none;" data-i="${i}">
+        <img class="thumb" data-i="${i}" style="width:100%;border-radius:9px;margin-top:8px;display:none;border:1.5px solid var(--line);">
+        <div class="hint" data-i="${i}"></div>
+      </div>`).join("");
+
+    listEl.querySelectorAll("button[data-i]").forEach(btn=>{
+      btn.addEventListener("click", ()=> listEl.querySelector(`input[type=file][data-i="${btn.dataset.i}"]`).click());
+    });
+    listEl.querySelectorAll('input[type=file]').forEach(inp=>{
+      inp.addEventListener("change", async (e)=>{
+        const i = inp.dataset.i;
+        const file = e.target.files[0];
+        if(!file) return;
+        const statusEl = listEl.querySelector(`.hint[data-i="${i}"]`);
+        const thumbEl = listEl.querySelector(`.thumb[data-i="${i}"]`);
+        statusEl.textContent = "Đang nén ảnh...";
+        try{
+          const dataUrl = await resizeImageToDataUrl(file, 1280, 0.7);
+          thumbEl.src = dataUrl; thumbEl.style.display = "block";
+          statusEl.textContent = "Đang tải lên Google Drive...";
+          const machuyenVal = items[i].machuyen;
+          await fetch(CONFIG.SCRIPT_URL, {
+            method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"},
+            body: JSON.stringify({ action:"attachPhoto", machuyen: machuyenVal, anh: dataUrl })
+          });
+          statusEl.textContent = "Đã gửi ảnh lên Drive.";
+          showToast("Đã gửi ảnh cho chuyến " + machuyenVal);
+        }catch(err){
+          statusEl.textContent = "Lỗi gửi ảnh, thử lại.";
+          showToast("Gửi ảnh lỗi: " + err.message, true);
+        }
+      });
+    });
+  }catch(err){
+    listEl.innerHTML = `<div class="empty">Lỗi tìm kiếm. Kiểm tra SCRIPT_URL / mạng.</div>`;
+  }
+});
+
+loadList();
+</script>
+</body>
+</html>
